@@ -188,7 +188,7 @@ PDF 按静态文件原样发布，Hugo 不会索引其内部文字，所以书�
 1. `config/_default/config.toml` 的 `baseurl` 是否与 GitHub Pages 地址一致
 2. 仓库 Pages 的部署来源是否设为 GitHub Actions
 3. `config/_default/params.toml` 中的 Waline `serverURL` 是否已替换为自己的服务
-4. CI 安装的是最新版 Hugo Extended，与本地版本可能存在差异，升级主题后需要留意构建结果
+4. CI 固定安装 Hugo Extended 0.161.1，与本地版本一致；升级主题或 Hugo 前先在本地构建验证
 
 如果 Build 步骤成功、但 `Deploy to GitHub Pages` 长时间停在 `in_progress` 后超时，通常不是站点本身的问题，而是 Pages 部署侧的临时故障。等该次运行失败后重新推送一个空提交即可重新触发：
 
