@@ -14,7 +14,7 @@ license: false
 
 ## 写在前面
 
-这篇笔记来自方正金工曹春晓《多因子选股系列研究》的复现项目，对应球队硬币因子。源文档里的公式、数据口径、回测结果和口径敏感性都保留下来，代码、研报 PDF 与全部回测图放在 [GitHub 仓库](https://github.com/jianglang740/FounderQuant-PriceVolumeFactors-Replication) 里。下面先讲因子本身，再给本样本上的结果；如果只想看结论，可以直接跳到「一页速查」。样本区间为 2021-01-04 至 2025-12-31，月度调仓，股票池为全 A（含北交所），不做行业/市值中性化。文中的「规范第 X 条」指项目根目录的十条口径约定，原文在 [这里](https://github.com/jianglang740/FounderQuant-PriceVolumeFactors-Replication/blob/main/复现所用样本之时间范围及相关规范.txt)；代码路径和图表也都对应仓库里的因子目录，方便逐项核对。
+这篇笔记来自方正金工曹春晓《多因子选股系列研究》的复现项目，对应球队硬币因子。源文档里的公式、数据口径、回测结果和口径敏感性都保留下来，代码、研报 PDF 与全部回测图放在 [GitHub 仓库](https://github.com/jianglang740/SellSide-Multifactor-Replication) 里。下面先讲因子本身，再给本样本上的结果；如果只想看结论，可以直接跳到「一页速查」。样本区间为 2021-01-04 至 2025-12-31，月度调仓，股票池为全 A（含北交所），不做行业/市值中性化。文中的「规范第 X 条」指方正子项目目录下的十条口径约定，原文在 [这里](https://github.com/jianglang740/SellSide-Multifactor-Replication/blob/main/方正金工高频量价因子复现/复现所用样本之时间范围及相关规范.txt)；代码路径和图表也都对应仓库里的因子目录，方便逐项核对。
 
 > **复现对象**：方正证券《个股动量效应的识别及"球队硬币"因子构建——多因子选股系列研究之四》（2022 年 6 月，曹春晓 S1220522030005）
 > **数据**：项目内唯一数据源 `行情数据/`（第三方全 A 行情集）
@@ -388,7 +388,7 @@ python factor_build_球队硬币.py      # 16 秒  → ../fct_df.parquet
 python backtest_球队硬币_月度.py      # 约 1 分钟 → ../回测结果/
 ```
 
-两个脚本都通过 `data_loader.load_price_panel()` 取数；回测脚本另外动态加载项目根目录的
+两个脚本都通过 `data_loader.load_price_panel()` 取数；回测脚本另外动态加载方正子项目根目录的
 `通用初步回测框架（两份面板数据）.py`。**没有中间文件依赖**——删掉 `fct_df.parquet` 直接重跑即可完整复现。
 
 ### 6.2 计算流水线
@@ -412,8 +412,8 @@ python backtest_球队硬币_月度.py      # 约 1 分钟 → ../回测结果/
 
 ### 6.3 与项目规范的关系
 
-本因子涉及的通用规则已上收到项目根目录
-[`复现所用样本之时间范围及相关规范.txt`](https://github.com/jianglang740/FounderQuant-PriceVolumeFactors-Replication/blob/main/复现所用样本之时间范围及相关规范.txt)，
+本因子涉及的通用规则已上收到方正子项目根目录
+[`复现所用样本之时间范围及相关规范.txt`](https://github.com/jianglang740/SellSide-Multifactor-Replication/blob/main/方正金工高频量价因子复现/复现所用样本之时间范围及相关规范.txt)，
 本文不再重复论证，只列出落点：
 
 | 规范条款 | 内容                                                                                                                                 | 本文落点                                                      |
