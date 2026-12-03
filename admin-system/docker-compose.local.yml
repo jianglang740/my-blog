@@ -1,7 +1,14 @@
-# 本地预览用：只启动 admin，并把 8000 端口映射到本机回环地址。
+# 本地预览用：把 admin / Umami / Metabase 映射到本机回环地址。
 # 用法：
 #   docker compose -f docker-compose.yml -f docker-compose.local.yml up admin
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d db umami metabase
 services:
   admin:
     ports:
       - "127.0.0.1:8000:8000"
+  umami:
+    ports:
+      - "127.0.0.1:3000:3000"
+  metabase:
+    ports:
+      - "127.0.0.1:3001:3000"

@@ -27,7 +27,7 @@ from typing import Any
 import frontmatter
 import yaml
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 APP_DIR = Path(__file__).resolve().parent
 REPO_DIR = Path(os.getenv("REPO_DIR", "/repo")).resolve()
@@ -98,33 +98,36 @@ def layout(title: str, body: str, msg: str = "") -> HTMLResponse:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)} · 博客后台</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap">
 <style>
   :root {{
-    --bg: #f6f7fb; --panel: #ffffff; --line: #e5e7eb; --text: #111827;
-    --muted: #6b7280; --accent: #2563eb; --accent-soft: #dbeafe;
+    --bg: #f5f5fa; --panel: #ffffff; --line: #e6e8ef; --text: #1f2937;
+    --muted: #6b7280; --accent: #1B365D; --accent-soft: #1B365D12;
     --green: #047857; --green-soft: #d1fae5; --amber: #b45309; --amber-soft: #fef3c7;
-    --red: #b91c1c; --red-soft: #fee2e2; --radius: 12px;
+    --red: #b91c1c; --red-soft: #fee2e2; --radius: 16px;
   }}
   @media (prefers-color-scheme: dark) {{
     :root {{
-      --bg: #0b1020; --panel: #111827; --line: #ffffff1a; --text: #e5e7eb;
-      --muted: #9ca3af; --accent: #60a5fa; --accent-soft: #1e3a8a55;
+      --bg: #101214; --panel: #1c2128; --line: #ffffff1a; --text: #e5e7eb;
+      --muted: #9ca3af; --accent: #9db8d6; --accent-soft: #9db8d61f;
       --green: #6ee7b7; --green-soft: #064e3b66; --amber: #fcd34d; --amber-soft: #78350f66;
       --red: #fca5a5; --red-soft: #7f1d1d66;
     }}
   }}
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; background: var(--bg); color: var(--text);
-         font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }}
+         font: 14px/1.65 Lato, -apple-system, BlinkMacSystemFont, "PingFang SC",
+               "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }}
   a {{ color: var(--accent); text-decoration: none; }}
   .app {{ display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; }}
   .sidebar {{ border-right: 1px solid var(--line); background: var(--panel);
               padding: 22px 16px; display: flex; flex-direction: column; gap: 22px;
               position: sticky; top: 0; height: 100vh; }}
   .brand {{ display: flex; gap: 10px; align-items: center; padding: 0 6px; }}
-  .mark {{ width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-           background: linear-gradient(135deg, #2563eb, #7c3aed); color: white;
-           font-weight: 800; letter-spacing: -.04em; }}
+  .avatar {{ width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
+             border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); }}
   .brand strong {{ display: block; font-size: 15px; letter-spacing: -.01em; }}
   .brand small {{ display: block; color: var(--muted); font-size: 11px; }}
   .side-label {{ color: var(--muted); font-size: 11px; text-transform: uppercase;
@@ -155,7 +158,7 @@ def layout(title: str, body: str, msg: str = "") -> HTMLResponse:
              color: var(--green); border-radius: 10px; margin-bottom: 18px; white-space: pre-wrap; }}
   .stats {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }}
   .stat {{ background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-           padding: 16px 18px; }}
+           padding: 16px 18px; box-shadow: 0 6px 24px #1B365D08; }}
   .stat b {{ display: block; font-size: 24px; letter-spacing: -.03em; }}
   .stat span {{ color: var(--muted); font-size: 12px; }}
   .toolbar-row {{ display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
@@ -167,7 +170,8 @@ def layout(title: str, body: str, msg: str = "") -> HTMLResponse:
              background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }}
   .filter.active {{ background: var(--accent-soft); color: var(--accent); border-color: transparent; }}
   .content-list {{ display: flex; flex-direction: column; border: 1px solid var(--line);
-                   border-radius: var(--radius); overflow: hidden; background: var(--panel); }}
+                   border-radius: var(--radius); overflow: hidden; background: var(--panel);
+                   box-shadow: 0 6px 24px #1B365D08; }}
   .content-row {{ display: flex; justify-content: space-between; gap: 16px; padding: 13px 16px;
                   border-bottom: 1px solid var(--line); color: var(--text); }}
   .content-row:last-child {{ border-bottom: 0; }}
@@ -223,7 +227,7 @@ def layout(title: str, body: str, msg: str = "") -> HTMLResponse:
 <body>
 <div class="app">
   <aside class="sidebar">
-    <div class="brand"><div class="mark">Q</div><div><strong>博客后台</strong><small>Content Studio</small></div></div>
+    <div class="brand"><img class="avatar" src="/avatar.jpg" alt="头像"><div><strong>博客后台</strong><small>Content Studio</small></div></div>
     <div class="side-label">工作区</div>
     <nav>
       <a href="/" data-nav="content">内容</a>
@@ -253,7 +257,7 @@ def layout(title: str, body: str, msg: str = "") -> HTMLResponse:
 </script>
 </body>
 </html>"""
-    return HTMLResponse(doc)
+    return HTMLResponse(doc, headers={"Cache-Control": "no-store"})
 
 def content_path(rel: str) -> Path:
     if not rel:
@@ -426,7 +430,7 @@ def login_page(error: str = "") -> HTMLResponse:
 </form>
 </body>
 </html>"""
-    return HTMLResponse(doc)
+    return HTMLResponse(doc, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/login", response_class=HTMLResponse)
@@ -822,6 +826,11 @@ def publish(_: str = Depends(current_user)):
     except Exception as e:
         return layout("发布失败", f"<h2>发布失败</h2><pre>{esc(e)}</pre><p><a href='/status'>查看 Git 状态</a></p>")
     return RedirectResponse("/?msg=已提交并推送，等待站点重新构建", status_code=303)
+
+
+@app.get("/avatar.jpg")
+def avatar():
+    return FileResponse(APP_DIR / "avatar.jpg")
 
 
 @app.get("/healthz")

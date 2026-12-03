@@ -117,6 +117,18 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up admin
 
 打开 `http://localhost:8000`，输入 `.env` 里的管理员账号即可使用编辑器、工具栏和右侧预览。这个模式只启动 admin，不启动 Caddy/Umami/Metabase，也不需要域名和云服务器。
 
+### 本地预览访问统计和数据看板
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d db umami metabase
+```
+
+- Umami：`http://localhost:3000`，首次登录 `admin` / `umami`，登录后先改密码。
+- Metabase：`http://localhost:3001`，按向导创建管理员账号并连接 `umami` 数据库。
+- 后台左侧的“访问统计”“数据看板”会指向这两个本地地址。
+
+首次启动需要拉取 Umami/Metabase 镜像，Metabase 镜像比较大；如果 Docker 拉取超时，先按 Docker Desktop 的代理设置处理网络。
+
 注意：后台的右侧预览是浏览器端 marked + KaTeX，依赖 cdnjs；如果 CDN 访问不了，预览会退化为提示文字，但保存和发布不影响。需要看最终效果时，仍以 `hugo server` 为准。
 
 ## 后台怎么用
