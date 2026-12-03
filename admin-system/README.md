@@ -93,6 +93,32 @@ Caddy 会自动申请 HTTPS 证书。第一次启动后：
 
 如果暂时不想改主题，也可以先只部署后台，统计脚本以后再加。
 
+## 本地预览（不需要云服务器）
+
+### 只看文章最终效果
+
+在博客仓库根目录：
+
+```bash
+hugo server -D
+```
+
+打开 `http://localhost:1313/`。这是 Hugo 自己的预览，shortcode、公式、图片、relref 都会按真实站点渲染。
+
+### 用后台编辑器预览
+
+先启动 Docker Desktop，然后在 `admin-system/`：
+
+```bash
+cp .env.example .env
+# 至少改 ADMIN_PASSWORD；REPO_PATH 保持 .. 即可
+docker compose -f docker-compose.yml -f docker-compose.local.yml up admin
+```
+
+打开 `http://localhost:8000`，输入 `.env` 里的管理员账号即可使用编辑器、工具栏和右侧预览。这个模式只启动 admin，不启动 Caddy/Umami/Metabase，也不需要域名和云服务器。
+
+注意：后台的右侧预览是浏览器端 marked + KaTeX，依赖 cdnjs；如果 CDN 访问不了，预览会退化为提示文字，但保存和发布不影响。需要看最终效果时，仍以 `hugo server` 为准。
+
 ## 后台怎么用
 
 - 首页列出 `content/` 下所有 Markdown（不含 `_index`）。
