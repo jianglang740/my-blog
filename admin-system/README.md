@@ -157,5 +157,5 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up admin
 
 - 统计：先看 Umami 的 PV/UV/来源，再给关键按钮加 `data-umami-event`，例如 `github_click`、`subscribe_click`。
 - 转化：在 Metabase 里做“访问 → 项目页 → GitHub 点击”的漏斗。
-- 内容：如果后台编辑体验不够，再评估 Decap/Sveltia CMS；不要现在重写整站。
+- 内容：已新增 [Sveltia CMS 配置](cms/README.md)，优先用它替换自研编辑器；跑通 OAuth 和一篇测试文章后再下线 `admin-app`。
 - 部署：如果云服务器也要托管博客，建议 GitHub Actions 构建后 `rsync public/` 到服务器，而不是在服务器上 `git pull + hugo`。

@@ -1,0 +1,49 @@
+# Sveltia CMS 配置：内容仍然提交到 GitHub 的 Markdown。
+# 部署前把 auth 的 base_url 换成你的 OAuth Worker 地址。
+backend:
+  name: github
+  repo: jianglang740/my-blog
+  branch: main
+  base_url: https://auth.example.com
+  auth_endpoint: auth
+
+media_folder: static/uploads
+public_folder: /uploads
+
+collections:
+  - name: posts
+    label: 技术长文
+    label_singular: 技术长文
+    folder: content/post
+    create: true
+    nested:
+      depth: 3
+    extension: md
+    format: frontmatter
+    fields:
+      - { label: 标题, name: title, widget: string }
+      - { label: 日期, name: date, widget: datetime, date_format: YYYY-MM-DD, time_format: false, format: YYYY-MM-DD }
+      - { label: 更新日期, name: lastmod, widget: datetime, date_format: YYYY-MM-DD, time_format: false, format: YYYY-MM-DD, required: false }
+      - { label: 分类, name: categories, widget: list, required: false }
+      - { label: 标签, name: tags, widget: list, required: false }
+      - { label: 权重, name: weight, widget: number, required: false }
+      - { label: 正文, name: body, widget: markdown }
+
+  - name: factors
+    label: 研究笔记
+    label_singular: 研究笔记
+    folder: content/factor
+    create: true
+    extension: md
+    format: frontmatter
+    fields:
+      - { label: 标题, name: title, widget: string }
+      - { label: 日期, name: date, widget: datetime, date_format: YYYY-MM-DD, time_format: false, format: YYYY-MM-DD }
+      - { label: 更新日期, name: lastmod, widget: datetime, date_format: YYYY-MM-DD, time_format: false, format: YYYY-MM-DD, required: false }
+      - { label: 方向, name: group, widget: select, options: [library, data, construction, model, backtest, engineering] }
+      - { label: 状态, name: status, widget: select, options: [exploring, in-progress, done, paused] }
+      - { label: 一句话结论, name: summary, widget: text, required: false }
+      - { label: 标签, name: tags, widget: list, required: false }
+      - { label: 草稿, name: draft, widget: boolean, default: true, required: false }
+      - { label: 数学公式, name: math, widget: boolean, default: true, required: false }
+      - { label: 正文, name: body, widget: markdown }
