@@ -10,7 +10,7 @@
 
 访问统计和数据看板也放在同一套 Docker Compose 里：Umami 负责 PV/UV/来源/事件，Metabase 负责 SQL 报表和漏斗。后台首页只是这些服务的入口。
 
-> 这是 MVP，不是生产级 CMS。它没有富文本编辑器、预览、多人协作、CSRF 防护和细粒度权限；适合单管理员、低频发布。正式使用前请至少按本文“安全”一节处理。
+> 这是 MVP，不是生产级 CMS。它没有所见即所得编辑器、多人协作、CSRF 防护和细粒度权限；适合单管理员、低频发布。正式使用前请至少按本文“安全”一节处理。
 
 ## 架构
 
@@ -97,10 +97,12 @@ Caddy 会自动申请 HTTPS 证书。第一次启动后：
 
 - 首页列出 `content/` 下所有 Markdown（不含 `_index`）。
 - 点标题进入编辑页，可改标题、日期、group、status、summary、tags 和正文。
+- 正文上方有 Markdown 工具栏：加粗、斜体、标题、引用、列表、代码、链接、表格、公式和图片。
+- 右侧是实时预览，使用浏览器端 marked + KaTeX 渲染；Hugo shortcode / relref 不会展开，最终效果以构建后的页面为准。
 - “保存”只写文件，不提交；可以连续改。
 - “发布”会执行 `git add content/`、`git commit`、`git push origin main`。
 - 推送成功后，GitHub Actions 按现有流程构建并发布 Pages。
-- 图片上传会保存到当前 Markdown 同目录；page bundle 请编辑 `index.md`。
+- 图片通过工具栏的“图片”按钮上传，保存到当前 Markdown 同目录，并自动在光标处插入 `![文件名](文件名)`；page bundle 请编辑 `index.md`。
 - 未识别的 front matter 字段会以 JSON 隐藏字段保留，不会被这次编辑丢掉。
 
 ## 安全
@@ -116,9 +118,10 @@ Caddy 会自动申请 HTTPS 证书。第一次启动后：
 
 ## 已知限制
 
-- 没有实时预览，保存后需要等构建完成才能看到页面。
-- 没有富文本/Markdown 工具栏，正文是原始 Markdown。
-- 没有图片插入按钮，上传后需要自己在正文里写 `![alt](文件名)`。
+- 预览是浏览器端的近似渲染，Hugo shortcode、relref、页面资源解析不会展开；最终以构建结果为准。
+- 预览依赖浏览器访问 cdnjs 的 marked / KaTeX；如果服务器或网络访问不了 CDN，预览会退化为提示文字，但编辑和发布不受影响。
+- 工具栏是 Markdown 语法快捷插入，不是 Word 式富文本；预览和正文始终是 Markdown。
+- 图片只支持 png/jpg/webp/gif，且只能上传到当前 Markdown 同目录。
 - 不支持自动 `git pull`；如果远程有新提交，先在服务器仓库手动 `git pull --rebase`，否则发布可能被拒绝。
 - 只提交 `content/`，不会提交 `static/`、模板或配置。
 - Metabase 目前用同一个数据库用户；生产环境建议建只读用户。

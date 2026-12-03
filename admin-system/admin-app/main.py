@@ -13,6 +13,7 @@ from __future__ import annotations
 import html
 import json
 import os
+import re
 import secrets
 import subprocess
 from datetime import date
@@ -22,7 +23,7 @@ from typing import Any
 import frontmatter
 import yaml
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 APP_DIR = Path(__file__).resolve().parent
@@ -85,6 +86,7 @@ def layout(title: str, body: str, msg: str = "") -> HTMLResponse:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)} · 博客后台</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
   :root {{ color-scheme: light dark; }}
   body {{ font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -108,7 +110,21 @@ def layout(title: str, body: str, msg: str = "") -> HTMLResponse:
   .notice {{ padding: 10px 12px; background: #16a34a22; border: 1px solid #16a34a66;
              border-radius: 6px; margin-bottom: 16px; white-space: pre-wrap; }}
   .muted {{ color: #777; }}
-  @media (max-width: 720px) {{ .grid {{ grid-template-columns: 1fr; }} }}
+  .editor-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }}
+  .toolbar {{ display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border: 1px solid #8886;
+              border-radius: 8px 8px 0 0; background: #8881; }}
+  .toolbar button {{ padding: 5px 8px; font-size: 13px; line-height: 1; }}
+  .editor-pane textarea {{ border-radius: 0 0 8px 8px; min-height: 560px; }}
+  .preview-pane {{ border: 1px solid #8886; border-radius: 8px; padding: 16px;
+                   min-height: 560px; max-height: 80vh; overflow: auto; }}
+  .preview-pane h1, .preview-pane h2, .preview-pane h3 {{ margin-top: 1em; }}
+  .preview-pane img {{ max-width: 100%; }}
+  .preview-pane pre {{ overflow: auto; padding: 12px; background: #8881; border-radius: 6px; }}
+  .preview-pane code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }}
+  .preview-pane table {{ border-collapse: collapse; }}
+  .preview-pane th, .preview-pane td {{ border: 1px solid #8886; padding: 6px 8px; }}
+  .preview-hint {{ color: #777; font-size: 12px; margin: 4px 0 8px; }}
+  @media (max-width: 900px) {{ .editor-grid {{ grid-template-columns: 1fr; }} }}
 </style>
 </head>
 <body>
@@ -207,24 +223,144 @@ def edit(path: str, _: str = Depends(auth), msg: str = ""):
         <div class="row"><label><input type="checkbox" name="draft" value="true" {"checked" if meta.get("draft") else ""} style="width:auto"> 草稿（勾选后不发布）</label></div>
       </div>
       <div class="row"><label>摘要 summary<textarea name="summary" style="min-height:80px">{esc(meta.get('summary',''))}</textarea></label></div>
-      <div class="row"><label>正文 Markdown<textarea name="body">{esc(post.content)}</textarea></label></div>
+      <div class="row">
+        <div class="toolbar" id="editor-toolbar">
+          <button type="button" data-action="bold">B</button>
+          <button type="button" data-action="italic">I</button>
+          <button type="button" data-action="h2">H2</button>
+          <button type="button" data-action="h3">H3</button>
+          <button type="button" data-action="quote">引用</button>
+          <button type="button" data-action="ul">列表</button>
+          <button type="button" data-action="ol">有序</button>
+          <button type="button" data-action="code">代码</button>
+          <button type="button" data-action="codeblock">代码块</button>
+          <button type="button" data-action="link">链接</button>
+          <button type="button" data-action="table">表格</button>
+          <button type="button" data-action="math">公式</button>
+          <button type="button" data-action="image">图片</button>
+        </div>
+        <div class="editor-grid">
+          <div class="editor-pane">
+            <textarea id="body" name="body">{esc(post.content)}</textarea>
+          </div>
+          <div class="preview-pane">
+            <div class="preview-hint">预览为浏览器端近似渲染，Hugo shortcode / relref 不会展开；最终效果以构建后的站点为准。</div>
+            <div id="preview"></div>
+          </div>
+        </div>
+      </div>
       <div class="actions">
         <button class="primary" type="submit">保存</button>
         <a href="/">返回列表</a>
       </div>
     </form>
-    <hr>
-    <h3>上传图片</h3>
-    <p class="muted">图片会保存到当前 Markdown 同目录；page bundle 请编辑 index.md。</p>
-    <form method="post" action="/upload" enctype="multipart/form-data">
-      <input type="hidden" name="path" value="{esc(path)}">
-      <input type="file" name="file" accept=".png,.jpg,.jpeg,.webp,.gif">
-      <button type="submit">上传</button>
-    </form>
+    <input type="file" id="image-input" accept=".png,.jpg,.jpeg,.webp,.gif" hidden>
     <hr>
     <form method="post" action="/publish">
       <button class="primary" type="submit">发布：提交并推送</button>
     </form>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+    <script>
+    (() => {{
+      const ta = document.getElementById('body');
+      const preview = document.getElementById('preview');
+      const contentPath = {json.dumps(path, ensure_ascii=False)};
+      if (!ta || !preview) return;
+
+      const render = () => {{
+        if (!window.marked) {{
+          preview.textContent = '预览库未加载（需要访问 cdnjs），正文仍可保存。';
+          return;
+        }}
+        preview.innerHTML = marked.parse(ta.value || '');
+        if (window.renderMathInElement) {{
+          renderMathInElement(preview, {{
+            delimiters: [
+              {{left: '$$', right: '$$', display: true}},
+              {{left: '\\\\[', right: '\\\\]', display: true}},
+              {{left: '\\\\(', right: '\\\\)', display: false}}
+            ],
+            throwOnError: false
+          }});
+        }}
+      }};
+      let timer = null;
+      ta.addEventListener('input', () => {{
+        clearTimeout(timer);
+        timer = setTimeout(render, 120);
+      }});
+
+      const replaceSelection = (before, after = before, placeholder = '文本') => {{
+        const start = ta.selectionStart, end = ta.selectionEnd;
+        const selected = ta.value.slice(start, end) || placeholder;
+        ta.setRangeText(before + selected + after, start, end, 'end');
+        ta.focus();
+        ta.dispatchEvent(new Event('input'));
+      }};
+      const prefixLines = (prefix) => {{
+        const start = ta.selectionStart, end = ta.selectionEnd;
+        const lineStart = ta.value.lastIndexOf('\\n', start - 1) + 1;
+        const segment = ta.value.slice(lineStart, end);
+        const text = segment.split('\\n').map(line => prefix + line).join('\\n');
+        ta.setRangeText(text, lineStart, end, 'end');
+        ta.focus();
+        ta.dispatchEvent(new Event('input'));
+      }};
+      const insert = (text) => {{
+        const start = ta.selectionStart;
+        ta.setRangeText(text, start, ta.selectionEnd, 'end');
+        ta.focus();
+        ta.dispatchEvent(new Event('input'));
+      }};
+
+      document.querySelectorAll('[data-action]').forEach(button => {{
+        button.addEventListener('click', () => {{
+          const action = button.dataset.action;
+          if (action === 'bold') replaceSelection('**');
+          else if (action === 'italic') replaceSelection('*');
+          else if (action === 'h2') prefixLines('## ');
+          else if (action === 'h3') prefixLines('### ');
+          else if (action === 'quote') prefixLines('> ');
+          else if (action === 'ul') prefixLines('- ');
+          else if (action === 'ol') prefixLines('1. ');
+          else if (action === 'code') replaceSelection('`', '`', 'code');
+          else if (action === 'codeblock') insert('\\n```\\n' + '代码\\n' + '```\\n');
+          else if (action === 'link') {{
+            const url = prompt('链接地址', 'https://');
+            if (url) replaceSelection('[', `](${{url}})`, '链接文字');
+          }} else if (action === 'table') {{
+            insert('\\n| 列 1 | 列 2 |\\n| --- | --- |\\n| 内容 | 内容 |\\n');
+          }} else if (action === 'math') {{
+            replaceSelection('\\\\(', '\\\\)', 'x');
+          }} else if (action === 'image') {{
+            document.getElementById('image-input').click();
+          }}
+        }});
+      }});
+
+      document.getElementById('image-input').addEventListener('change', async (event) => {{
+        const file = event.target.files[0];
+        if (!file) return;
+        const fd = new FormData();
+        fd.append('path', contentPath);
+        fd.append('file', file);
+        const response = await fetch('/upload', {{
+          method: 'POST', body: fd, headers: {{'Accept': 'application/json'}}
+        }});
+        const data = await response.json().catch(() => ({{}}));
+        if (response.ok && data.ok) {{
+          insert(`\\n![${{data.filename}}](${{data.filename}})\\n`);
+        }} else {{
+          alert(data.detail || '上传失败');
+        }}
+        event.target.value = '';
+      }});
+
+      render();
+    }})();
+    </script>
     """
     return layout("编辑", body, msg)
 
@@ -271,7 +407,8 @@ def save(
     post.content = body
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".md.tmp")
-    tmp.write_text(frontmatter.dumps(post) + "\n", encoding="utf-8")
+    yaml_text = yaml.safe_dump(meta, allow_unicode=True, sort_keys=False).rstrip()
+    tmp.write_text(f"---\n{yaml_text}\n---\n\n{body}\n", encoding="utf-8")
     os.replace(tmp, p)
     return RedirectResponse(f"/edit?path={path}&msg=已保存", status_code=303)
 
@@ -334,12 +471,14 @@ def new_page(
 
 @app.post("/upload")
 def upload(
+    request: Request,
     path: str = Form(...),
     file: UploadFile = File(...),
     _: str = Depends(auth),
 ):
     p = content_path(path)
     name = Path(file.filename or "").name
+    name = re.sub(r"[^\w.\-]+", "-", name).strip("-") or "image"
     suffix = Path(name).suffix.lower()
     if suffix not in {".png", ".jpg", ".jpeg", ".webp", ".gif"}:
         raise HTTPException(400, "只支持 png/jpg/webp/gif")
@@ -348,6 +487,9 @@ def upload(
         stem, suf = target.stem, target.suffix
         target = p.parent / f"{stem}-{secrets.token_hex(3)}{suf}"
     target.write_bytes(file.file.read())
+    if "application/json" in request.headers.get("accept", ""):
+        return JSONResponse({"ok": True, "filename": target.name,
+                             "markdown": f"![{target.stem}]({target.name})"})
     return RedirectResponse(f"/edit?path={path}&msg=图片已保存为 {target.name}", status_code=303)
 
 
