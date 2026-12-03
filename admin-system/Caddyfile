@@ -1,0 +1,17 @@
+# 三个子域名都解析到这台服务器，Caddy 自动申请 HTTPS 证书。
+# 域名在 .env 里配置：ADMIN_DOMAIN / STATS_DOMAIN / BI_DOMAIN。
+
+{$ADMIN_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy admin:8000
+}
+
+{$STATS_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy umami:3000
+}
+
+{$BI_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy metabase:3000
+}
