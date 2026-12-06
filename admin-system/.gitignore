@@ -1,5 +1,0 @@
-.env
-caddy_data/
-caddy_config/
-__pycache__/
-*.pyc
